@@ -67,8 +67,9 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .summary { list-style: none; padding: 0; margin: 0 0 16px; line-height: 1.9; }
 
 @media (max-width: 640px) {
-  .collect-layout { grid-template-columns: 1fr; }
-  #board { grid-template-columns: repeat(var(--n, 8), 1fr); grid-template-rows: none; width: 100%; }
+  .collect-layout { grid-template-columns: minmax(0, 1fr); }
+  .collect-layout > * { min-width: 0; }
+  #board { grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr)); grid-template-rows: none; width: 100%; min-width: 0; }
   .cell { aspect-ratio: 1; }
 }
 

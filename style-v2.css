@@ -1,18 +1,59 @@
 /* ===== Bố cục bán hàng mới + hóa đơn tổng kết (nạp sau style.css nên ghi đè) ===== */
-.serve-grid { grid-template-columns: 1fr 290px; }
-.make-head { display: flex; justify-content: space-between; align-items: center; }
-.make-head h2 { margin: 0; }
+.serve-grid {
+  grid-template-columns: minmax(230px, .75fr) minmax(0, 1.6fr);
+  grid-template-areas: "receipt make" "receipt stock";
+  align-items: stretch;
+}
+.serve-receipt { grid-area: receipt; }
+.serve-make { grid-area: make; }
+.serve-stock { grid-area: stock; }
+.make-head { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.make-head h2 { margin: 4px 0 0; text-align: center; }
+.order-status {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  width: min(100%, 520px); margin: 0 auto 8px; padding: 7px 14px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: #fff8e9; color: var(--panel-ink); text-align: center;
+  font-size: .9rem; line-height: 1.35;
+}
+.order-status > span:first-child { overflow-wrap: anywhere; }
+.order-status > span:last-child { font-weight: 700; }
+#collectMsg { white-space: pre-line; }
 #cupBox { min-height: 150px; align-items: flex-end; }
-.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin-top: 8px; }
-.ctl { display: flex; align-items: center; gap: 8px; }
-.ctl .ico { width: 44px; display: flex; justify-content: center; }
-.ctl .ico .cone { width: 30px; }
-.pm { display: grid; gap: 4px; }
-.pm button { width: 36px; height: 30px; padding: 0; font-size: 1.2rem; line-height: 1; }
-.ctl.del { margin-left: auto; flex-direction: column; align-items: flex-end; gap: 2px; }
-#delConeBtn { color: #d24a4a; border-color: #d24a4a; font-weight: 700; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+#deliverBtn { background: #2f9e44; color: #fff; font-weight: 700; }
+#deliverBtn:hover:not(:disabled) { background: #27863a; }
+#deliverBtn:disabled { background: #d9d2cc; color: #8a7f78; opacity: .4; cursor: not-allowed; }
+.cone-action {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 54px; padding: 4px 14px; border: 2px solid var(--line); border-radius: 12px;
+  background: #fff; color: var(--panel-ink); font-weight: 700;
+}
+.cone-action .ico { display: flex; align-items: center; }
+.cone-action .cone { width: 28px; }
+#delConeBtn { color: #c83445; border-color: #c83445; font-weight: 700; }
 #delConeBtn:disabled { color: #cbbfb6; border-color: #cbbfb6; }
-.hintsm { font-size: .75rem; color: #8a7f78; }
+.hintsm { font-size: .75rem; color: #ffefe6; }
+.control-hint { margin: 5px 0 0; }
+.serve-stock .row { gap: 8px; }
+.serve-stock .ingredient { display: inline-flex; align-items: center; gap: 4px; }
+.topping-icon { width: 24px; height: 24px; flex: none; vertical-align: middle; }
+.topping-none { display: inline-grid; place-items: center; width: 24px; height: 24px; font-weight: 700; }
+.unlock-items { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+.unlock-item {
+  display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px;
+  background: #fff8e9; border: 1px solid #f1c66d; border-radius: 10px; font-weight: 600;
+}
+.unlock-item .cone { width: 30px; }
+.unlock-item .topping-icon { width: 30px; height: 30px; }
+.upgrade-reward h3 { margin: 6px 0; font-size: 1rem; color: #8a4c00; }
+#block { touch-action: none; user-select: none; cursor: grab; }
+#block.dragging-source { opacity: .25; }
+#drag-preview {
+  position: fixed; z-index: 1000; display: grid; gap: 3px;
+  pointer-events: none; opacity: .9; filter: drop-shadow(0 3px 5px rgba(0,0,0,.25));
+}
+#drag-preview .cell { width: 26px; height: 26px; }
 
 /* Hóa đơn của khách */
 .receipt, .bill { background: #fffdf6; color: #3b2a2a; font-family: "Segoe UI", monospace; }
@@ -27,6 +68,7 @@
 .rc-item div { flex: 1; }
 .rc-price { font-weight: 700; white-space: nowrap; }
 .rc-total { display: flex; justify-content: space-between; font-size: 1.15rem; padding: 8px 0 2px; }
+.bill-line .amt.penalty { color: #b3261e; }
 
 /* Hóa đơn tổng kết */
 .bill { max-width: 640px; margin: 0 auto 12px; padding: 20px 26px; border-radius: 10px 10px 0 0; border-bottom: 6px dashed var(--line); }
@@ -44,4 +86,16 @@
 .bill-total.big { font-size: 1.7rem; border-top: 3px double #3b2a2a; margin-top: 8px; padding-top: 10px; }
 #screen-summary .panel, #screen-summary .actions { max-width: 640px; margin-left: auto; margin-right: auto; }
 #screen-summary .actions { justify-content: center; }
-@media (max-width: 800px) { .serve-grid { grid-template-columns: 1fr; } }
+@media (max-width: 800px) {
+  .serve-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "make" "stock" "receipt";
+  }
+}
+
+@media (max-width: 520px) {
+  .order-status { width: 100%; padding: 7px 10px; font-size: .85rem; }
+  .controls { justify-content: center; }
+  .cone-action, #deliverBtn { flex: 1 1 130px; }
+  #delConeBtn { flex: 0 1 auto; }
+}

@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tiệm kem</title>
+  <title>Icy Blast Shop</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="style-v2.css">
 </head>
 <body>
   <header id="topbar">
-    <h1 id="shopTitle">Tiệm kem</h1>
+    <h1 id="shopTitle">Icy Blast Shop</h1>
     <div class="stats">
       <span>Cấp <b id="levelNum">1</b></span>
       <span>Ngày <b id="dayNum">1</b></span>
@@ -32,7 +32,7 @@
     </section>
 
     <section id="screen-collect" class="screen" hidden>
-      <p class="hint">Chuẩn bị Kem để bán. Rê chuột lên bảng để xem trước, bấm để đặt khối. Lấp đầy một hàng hoặc một cột để phá và nhận nguyên liệu.</p>
+      <p class="hint">Chuẩn bị kem để bán. Máy tính: rê chuột lên bảng để xem trước rồi bấm để đặt khối. Điện thoại: chạm giữ khối, kéo đến ô muốn đặt rồi thả tay. Lấp đầy một hàng hoặc một cột để nhận nguyên liệu.</p>
       <div class="collect-layout">
         <div id="board"></div>
         <div class="side">
@@ -42,6 +42,7 @@
           <h2>Kho nguyên liệu</h2>
           <ul id="stock"></ul>
           <p id="collectMsg" class="msg"></p>
+          <p id="openGateMsg" class="hintsm" role="status"></p>
           <button id="finishCollectBtn">Mở Cửa</button>
         </div>
       </div>
@@ -49,33 +50,33 @@
 
     <section id="screen-serve" class="screen" hidden>
       <div class="serve-grid">
-        <div class="serve-col">
-          <div class="panel make">
-            <div class="make-head"><h2>Khu làm kem</h2><button id="deliverBtn">Giao kem</button></div>
-            <p id="serveMsg" class="msg"></p>
-            <div id="cupBox" class="row"></div>
-            <div class="controls">
-              <div class="ctl"><span class="ico" id="coneIcon"></span>
-                <div class="pm"><button id="coneAddBtn" class="small" aria-label="Thêm cây kem">+</button><button id="coneSubBtn" class="small" aria-label="Bớt cây kem">−</button></div></div>
-              <div class="ctl"><span class="ico" id="scoopIcon"></span>
-                <div class="pm"><button id="scoopAddBtn" class="small" aria-label="Thêm viên kem">+</button><button id="scoopSubBtn" class="small" aria-label="Bớt viên kem">−</button></div></div>
-              <div class="ctl del"><button id="delConeBtn" class="small">✕ Xóa cây</button><span class="hintsm">Bấm vào cây kem để chọn, rồi bấm ✕</span></div>
+        <div class="receipt serve-receipt">
+          <div class="rc-title">HÓA ĐƠN</div>
+          <div class="rc-head"><div id="customerFace" class="face"></div><div><b id="customerTitle"></b><br><small id="rcTime"></small></div></div>
+          <div id="orderBox" class="rc-items"></div>
+          <div class="rc-total"><span>TỔNG</span><span><b id="priceNum">0</b> xu</span></div>
+          <button id="skipBtn" class="small">Bỏ qua khách</button>
+        </div>
+        <div class="panel make serve-make">
+          <div class="make-head">
+            <h2>Khu làm kem</h2>
+            <div id="serveMsg" class="order-status" role="status" aria-live="polite">
+              <span><b>Trạng thái đơn:</b> <span id="serveStatusText">Đang làm đơn.</span></span>
+              <span><b>Xu:</b> <span id="serveMoneyText">0 xu</span></span>
             </div>
           </div>
-          <div class="panel">
-            <p class="label"><b>Quầy nguyên liệu</b>: bấm vào vị để thêm một viên</p>
-            <div id="pickBox" class="row"></div>
-            <div id="toppingPanel"><p class="label">Topping cho cây đang chọn (+5 xu):</p><div id="toppingBox" class="row"></div></div>
+          <div id="cupBox" class="row"></div>
+          <div class="controls">
+            <button id="coneAddBtn" class="cone-action" aria-label="Thêm cây ốc quế"><span class="ico" id="coneIcon"></span><span>Thêm ốc quế</span></button>
+            <button id="delConeBtn" class="small danger" aria-label="Xóa viên kem trên cùng hoặc cây ốc quế đang chọn">✕ <span id="removeLabel">Xóa viên/cây</span></button>
+            <button id="deliverBtn">Giao kem</button>
           </div>
+          <p class="hintsm control-hint">Chọn cây kem rồi bấm ✕ để bỏ viên trên cùng; nếu cây chưa có viên, ✕ sẽ xóa cây đó.</p>
         </div>
-        <div class="serve-col">
-          <div class="receipt">
-            <div class="rc-title">HÓA ĐƠN</div>
-            <div class="rc-head"><div id="customerFace" class="face"></div><div><b id="customerTitle"></b><br><small id="rcTime"></small></div></div>
-            <div id="orderBox" class="rc-items"></div>
-            <div class="rc-total"><span>TỔNG</span><span><b id="priceNum">0</b> xu</span></div>
-            <button id="skipBtn" class="small">Bỏ qua khách</button>
-          </div>
+        <div class="panel serve-stock">
+          <p class="label"><b>Quầy nguyên liệu</b>: bấm vào vị kem để thêm một viên vào cây đang chọn</p>
+          <div id="pickBox" class="row"></div>
+          <div id="toppingPanel"><p class="label">Topping cho cây đang chọn (+5 xu):</p><div id="toppingBox" class="row"></div></div>
         </div>
       </div>
     </section>
@@ -90,12 +91,14 @@
         <div class="bill-line"><span class="ico">🧑‍🤝‍🧑</span><span>Khách đến</span><div id="sumDots" class="dots"></div></div>
         <div class="bill-line"><span class="ico">🍦</span><span>Phục vụ đúng <b id="sumServed">0</b> khách</span><b class="amt">+<span id="sumEarned">0</span> xu</b></div>
         <div class="bill-line"><span class="ico">😞</span><span>Không phục vụ được <b id="sumMissed">0</b> khách</span><b class="amt">0 xu</b></div>
-        <div class="bill-line"><span class="ico">🍓</span><span>Nguyên liệu dư <b id="sumLeftCount">0</b> viên (1 viên = 1 xu)</span><b class="amt">+<span id="sumLeftover">0</span> xu</b></div>
-        <div class="bill-total"><span>Tổng thu hôm nay</span><b><span id="sumToday">0</span> xu</b></div>
+        <div class="bill-line"><span class="ico">❌</span><span>Đơn làm sai <b id="sumWrongCount">0</b> đơn (10 xu/đơn)</span><b class="amt penalty"><span id="sumWrongPenalty">0</span> xu</b></div>
+        <div class="bill-line"><span class="ico">🍓</span><span>Nguyên liệu dư <b id="sumLeftCount">0</b> viên (2 viên = -1 xu)</span><b class="amt penalty"><span id="sumLeftover">0</span> xu</b></div>
+        <div class="bill-total"><span>Thu ròng hôm nay</span><b><span id="sumToday">0</span> xu</b></div>
         <div class="bill-total big"><span>💰 Tổng tiền hiện có</span><b><span id="sumMoney">0</span> xu</b></div>
       </div>
       <div class="panel">
         <p id="upgradeText"></p>
+        <div id="upgradeReward" class="upgrade-reward" aria-live="polite" hidden></div>
         <button id="upgradeBtn">Nâng cấp tiệm</button>
       </div>
       <div class="row actions">

@@ -7,8 +7,10 @@ const stockEl = document.getElementById("stock");
 const blocksLeftEl = document.getElementById("blocksLeft");
 const collectMsgEl = document.getElementById("collectMsg");
 const finishCollectBtn = document.getElementById("finishCollectBtn");
+const openGateMsgEl = document.getElementById("openGateMsg");
 const cellEls = [];
 boardEl.style.setProperty("--n", N);
+let draggingPointer = null, dragPreviewEl = null;
 
 // Tạo 64 ô một lần duy nhất
 for (let r = 0; r < N; r++) {
@@ -18,11 +20,79 @@ for (let r = 0; r < N; r++) {
     el.addEventListener("mouseenter", () => showPreview(r, c));
     el.addEventListener("mouseleave", clearPreview);
     el.addEventListener("click", () => onCellClick(r, c));
+    el.dataset.row = r;
+    el.dataset.col = c;
     boardEl.appendChild(el);
     cellEls.push(el);
   }
 }
-finishCollectBtn.addEventListener("click", () => goServe());
+finishCollectBtn.addEventListener("click", () => {
+  if (!canOpenShop()) return;
+  goServe();
+});
+
+blockEl.addEventListener("pointerdown", e => {
+  if (e.pointerType !== "touch" || !block || collectOver) return;
+  e.preventDefault();
+  draggingPointer = e.pointerId;
+  blockEl.setPointerCapture(e.pointerId);
+  blockEl.classList.add("dragging-source");
+  dragPreviewEl = blockEl.cloneNode(true);
+  dragPreviewEl.id = "drag-preview";
+  document.body.appendChild(dragPreviewEl);
+  moveDragPreview(e);
+  previewTouchCell(e);
+});
+blockEl.addEventListener("pointermove", e => {
+  if (e.pointerId !== draggingPointer) return;
+  moveDragPreview(e);
+  previewTouchCell(e);
+});
+blockEl.addEventListener("pointerup", e => {
+  if (e.pointerId !== draggingPointer) return;
+  const target = boardCellAt(e.clientX, e.clientY);
+  finishTouchDrag();
+  if (target) onCellClick(target.row, target.col);
+  else clearPreview();
+});
+blockEl.addEventListener("pointercancel", e => {
+  if (e.pointerId !== draggingPointer) return;
+  finishTouchDrag();
+  clearPreview();
+});
+
+function moveDragPreview(e) {
+  if (!dragPreviewEl) return;
+  dragPreviewEl.style.left = `${e.clientX + 16}px`;
+  dragPreviewEl.style.top = `${e.clientY + 16}px`;
+}
+
+function boardCellAt(x, y) {
+  const cell = document.elementFromPoint(x, y)?.closest(".cell");
+  if (!cell || !boardEl.contains(cell)) return null;
+  return { row: Number(cell.dataset.row), col: Number(cell.dataset.col) };
+}
+
+function previewTouchCell(e) {
+  const target = boardCellAt(e.clientX, e.clientY);
+  if (target) showPreview(target.row, target.col);
+  else clearPreview();
+}
+
+function finishTouchDrag() {
+  draggingPointer = null;
+  blockEl.classList.remove("dragging-source");
+  dragPreviewEl?.remove();
+  dragPreviewEl = null;
+}
+
+function missingOpeningFlavors() {
+  return unlockedFlavors().filter(i => state.stock[i] < 1);
+}
+
+function canOpenShop() {
+  return missingOpeningFlavors().length === 0;
+}
 
 function startCollect() {
   grid = Array.from({ length: N }, () => Array(N).fill(0));
@@ -134,16 +204,29 @@ function onCellClick(r, c) {
     saveState();
   }
 
+  let endReason = "";
   if (blocksLeft === 0) {
     collectOver = true;
     block = null;
-    msg += "Hết khối rồi! Bán hàng thôi.";
+    endReason = "Hết khối rồi!";
   } else {
     block = randomBlock();
     if (!hasAnyMove(block)) {
       collectOver = true;
-      msg += "Hết chỗ đặt rồi! Bán hàng thôi.";
+      endReason = "Hết chỗ đặt rồi!";
     }
+  }
+  const missing = missingOpeningFlavors();
+  if (collectOver && missing.length) {
+    grid = Array.from({ length: N }, () => Array(N).fill(0));
+    blocksLeft = BLOCKS_PER_DAY;
+    collectOver = false;
+    block = randomBlock();
+    cleared.length = 0;
+    msg = [msg, endReason, `Còn thiếu ${missing.map(i => INGREDIENTS[i].name).join(", ")}. Bảng mới đã sẵn sàng để tiếp tục thu thập.`]
+      .filter(Boolean).join("\n");
+  } else if (collectOver) {
+    msg = [msg, `${endReason} Bán hàng thôi.`].filter(Boolean).join("\n");
   }
   collectMsgEl.textContent = msg.trim();
   finishCollectBtn.classList.toggle("attention", collectOver);
@@ -173,6 +256,11 @@ function renderCollect() {
   }
 
   blocksLeftEl.textContent = blocksLeft;
+  const missing = missingOpeningFlavors();
+  finishCollectBtn.disabled = missing.length > 0;
+  openGateMsgEl.textContent = missing.length
+    ? `Cần ít nhất 1 viên mỗi vị kem để mở cửa. Còn thiếu: ${missing.map(i => INGREDIENTS[i].name).join(", ")}.`
+    : "Đã đủ ít nhất 1 viên mỗi vị kem. Bạn có thể mở cửa.";
   stockEl.innerHTML = "";
   for (const i of unlockedFlavors()) {
     const li = document.createElement("li");

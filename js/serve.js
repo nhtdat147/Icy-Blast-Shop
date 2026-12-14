@@ -1,8 +1,9 @@
 // ===== PHẦN 2: bán kem. Mỗi khách gọi 1 đến MAX_CONES cây kem, mỗi cây có vài viên và 0-1 topping =====
 const $ = id => document.getElementById(id);
-let customers, customerIdx, cups, act, lastResult, shownIdx, lastFlavor;
+let customers, customerIdx, cups, act, lastResult, lastMoneyChange, shownIdx, lastFlavor;
 let clockMin = null; // giờ trong game, tính bằng phút từ 0:00 (null = chưa mở cửa)
-const report = { served: 0, missed: 0, earned: 0, leftover: 0, results: [] };
+const WRONG_ORDER_PENALTY = 10;
+const report = { served: 0, missed: 0, earned: 0, wrongOrders: 0, wrongPenalty: 0, leftover: 0, leftoverPenalty: 0, results: [] };
 const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pickOf = arr => arr[Math.floor(Math.random() * arr.length)];
 const fmtClock = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
@@ -13,25 +14,27 @@ $("coneAddBtn").addEventListener("click", () => {            // + cây kem
   if (cups.length >= MAX_CONES) return;
   cups.push({ scoops: [], topping: 0 }); act = cups.length - 1; renderServe();
 });
-$("coneSubBtn").addEventListener("click", () => removeCone(cups.length - 1)); // - cây kem (cây cuối)
-$("delConeBtn").addEventListener("click", () => removeCone(act));             // ✕ xóa cây đang chọn
-$("scoopAddBtn").addEventListener("click", () => addToCup(lastFlavor));       // + viên (vị vừa chọn)
-$("scoopSubBtn").addEventListener("click", () => {                            // - viên trên cùng
-  const cone = cups[act];
-  if (!cone.scoops.length) return;
-  state.stock[cone.scoops.pop()]++;
-  if (!cone.scoops.length) cone.topping = 0;
-  renderServe();
-});
+$("delConeBtn").addEventListener("click", removeSelectedPart);
 $("cupBox").addEventListener("click", e => {                                  // chọn cây đang làm
   const w = e.target.closest(".conewrap");
   if (w) { act = +w.dataset.k; renderServe(); }
 });
 
-function removeCone(k) { // xóa cây k, trả nguyên liệu về kho
-  cups[k].scoops.forEach(i => state.stock[i]++);
-  if (cups.length > 1) { cups.splice(k, 1); if (k < act) act--; act = Math.min(act, cups.length - 1); }
-  else cups[0] = { scoops: [], topping: 0 };
+function removeSelectedPart() {
+  const cone = cups[act];
+  if (cone.scoops.length) {
+    const flavor = cone.scoops.pop();
+    state.stock[flavor]++;
+    if (!cone.scoops.length) cone.topping = 0;
+    lastResult = `Đã bỏ viên kem ${INGREDIENTS[flavor].name} trên cùng.`;
+  } else if (cups.length > 1) {
+    cups.splice(act, 1);
+    act = Math.min(act, cups.length - 1);
+    lastResult = "Đã xóa cây ốc quế trống.";
+  } else {
+    lastResult = "Cần giữ lại ít nhất một cây ốc quế.";
+  }
+  lastMoneyChange = "0 xu";
   renderServe();
 }
 
@@ -39,9 +42,10 @@ function newCups() { cups = [{ scoops: [], topping: 0 }]; act = 0; }
 
 function startServe() {
   customers = Array.from({ length: rand(MIN_CUSTOMERS, MAX_CUSTOMERS) }, makeOrder);
-  customerIdx = 0; lastResult = ""; shownIdx = -1; newCups();
+  customerIdx = 0; lastResult = "Đang làm đơn."; lastMoneyChange = "0 xu"; shownIdx = -1; newCups();
   lastFlavor = unlockedFlavors()[0];
-  report.served = report.missed = report.earned = report.leftover = 0; report.results = [];
+  report.served = report.missed = report.earned = report.wrongOrders = report.wrongPenalty = 0;
+  report.leftover = report.leftoverPenalty = 0; report.results = [];
   clockMin = OPEN_HOUR * 60; // mở cửa
   if (arrive()) renderServe();
 }
@@ -74,13 +78,19 @@ function addToCup(i) {
 function returnCupToStock() { cups.forEach(c => c.scoops.forEach(i => state.stock[i]++)); newCups(); }
 
 function deliver() {
-  if (!cups.some(c => c.scoops.length)) { lastResult = "Chưa có cây kem nào."; renderServe(); return; }
+  if (!cups.some(c => c.scoops.length)) { lastResult = "Chưa có cây kem nào."; lastMoneyChange = "0 xu"; renderServe(); return; }
   const o = customers[customerIdx], ok = sameOrder(o);
   if (ok) {
     state.money += priceOf(o); report.earned += priceOf(o); report.served++;
-    lastResult = `Đúng rồi! +${priceOf(o)} xu.`; sfx("ok");
+    lastResult = "Đúng rồi!";
+    lastMoneyChange = `+${priceOf(o)} xu`;
+    sfx("ok");
   } else {
-    report.missed++; lastResult = "Sai món, khách bỏ đi và nguyên liệu bị bỏ phí."; sfx("wrong");
+    report.missed++; report.wrongOrders++; report.wrongPenalty += WRONG_ORDER_PENALTY;
+    state.money -= WRONG_ORDER_PENALTY;
+    lastResult = "Sai món, khách bỏ đi và nguyên liệu bị bỏ phí.";
+    lastMoneyChange = `-${WRONG_ORDER_PENALTY} xu`;
+    sfx("wrong");
   }
   report.results.push(ok);
   clockMin += MIN_PER_DELIVER; newCups(); nextCustomer();
@@ -88,6 +98,7 @@ function deliver() {
 function skipCustomer() {
   returnCupToStock(); report.missed++; report.results.push(false);
   lastResult = "Bạn đã bỏ qua khách này.";
+  lastMoneyChange = "0 xu";
   nextCustomer();
 }
 function nextCustomer() {
@@ -107,10 +118,6 @@ function arrive() {
   return false;
 }
 
-function scoopIcon(color) {
-  return `<svg viewBox="0 0 40 40" width="38" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="${color}" stroke="rgba(0,0,0,.2)" stroke-width="2"/><ellipse cx="14" cy="13" rx="5" ry="3" fill="#fff" opacity=".45"/></svg>`;
-}
-
 function renderServe() {
   const o = customers[customerIdx], cone = cups[act];
   $("customerTitle").textContent = `Khách ${customerIdx + 1}/${customers.length}`;
@@ -124,12 +131,10 @@ function renderServe() {
 
   const empty = cups.length === 1 && !cone.scoops.length && !cone.topping;
   $("coneIcon").innerHTML = coneSVG([], 0);
-  $("scoopIcon").innerHTML = scoopIcon(INGREDIENTS[lastFlavor].color);
   $("coneAddBtn").disabled = cups.length >= MAX_CONES;
-  $("coneSubBtn").disabled = empty;
   $("delConeBtn").disabled = empty;
-  $("scoopAddBtn").disabled = state.stock[lastFlavor] <= 0 || cone.scoops.length >= MAX_SCOOPS;
-  $("scoopSubBtn").disabled = !cone.scoops.length;
+  $("removeLabel").textContent = cone.scoops.length ? "Bỏ viên trên cùng" : "Xóa cây trống";
+  $("deliverBtn").disabled = !cups.some(c => c.scoops.length);
 
   const pick = $("pickBox"); pick.innerHTML = "";
   unlockedFlavors().forEach(i => {
@@ -147,10 +152,11 @@ function renderServe() {
   [0, ...tops].forEach(t => {
     const b = document.createElement("button");
     b.className = "ingredient" + (cone.topping === t ? " sel" : "");
-    b.textContent = t ? TOPPINGS[t].name : "Không";
+    b.innerHTML = t ? `${toppingIconHTML(t)}<span>${TOPPINGS[t].name}</span>` : `<span class="topping-none" aria-hidden="true">—</span><span>Không</span>`;
     b.addEventListener("click", () => { cone.topping = t; renderServe(); });
     tb.appendChild(b);
   });
-  $("serveMsg").textContent = lastResult;
+  $("serveStatusText").textContent = lastResult || "Đang làm đơn.";
+  $("serveMoneyText").textContent = lastMoneyChange || "0 xu";
   updateHeader();
 }

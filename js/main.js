@@ -18,21 +18,26 @@ function goCollect() { clockMin = null; showScreen("collect"); startCollect(); }
 function goServe() { saveState(); showScreen("serve"); startServe(); }
 
 function endDay() {
-  report.leftover = state.stock.reduce((a, b) => a + b, 0);   // 1 viên nguyên liệu dư = 1 xu
-  state.money += report.leftover;
+  report.leftover = state.stock.reduce((a, b) => a + b, 0);
+  report.leftoverPenalty = Math.floor(report.leftover / 2);
+  state.money -= report.leftoverPenalty;
   state.stock = Array(INGREDIENTS.length).fill(0);            // ngày mới bắt đầu với kho trống
   saveState();
-  $("sumLeftover").textContent = report.leftover;
+  $("sumLeftover").textContent = report.leftoverPenalty ? `-${report.leftoverPenalty}` : "0";
+  $("sumWrongCount").textContent = report.wrongOrders;
+  $("sumWrongPenalty").textContent = report.wrongPenalty ? `-${report.wrongPenalty}` : "0";
   $("sumClose").textContent = fmtClock(clockMin);
   $("sumOpen").textContent = fmtClock(OPEN_HOUR * 60);
   $("sumLeftCount").textContent = report.leftover;
-  $("sumToday").textContent = report.earned + report.leftover;
+  $("sumToday").textContent = report.earned - report.wrongPenalty - report.leftoverPenalty;
   $("billShop").textContent = state.shop || "Tiệm kem";
   $("sumDots").innerHTML = report.results.map(ok => `<span class="dotc ${ok ? "ok" : "no"}">${ok ? "✓" : "✗"}</span>`).join("");
   $("sumDay").textContent = state.day;
   $("sumServed").textContent = report.served;
   $("sumMissed").textContent = report.missed;
   $("sumEarned").textContent = report.earned;
+  $("upgradeReward").hidden = true;
+  $("upgradeReward").innerHTML = "";
   renderUpgrade();
   showScreen("summary");
 }
@@ -52,8 +57,18 @@ function renderUpgrade() {
 $("upgradeBtn").addEventListener("click", () => {
   const next = LEVELS[state.level + 1];
   if (!next || state.money < next.cost) return;
+  const current = LEVELS[state.level];
+  const newFlavors = next.flavors.filter(f => !current.flavors.includes(f));
+  const newToppings = next.toppings.filter(t => !current.toppings.includes(t));
   state.money -= next.cost; state.level++;
   saveState(); sfx("buy"); updateHeader(); renderUpgrade();
+  const reward = $("upgradeReward");
+  const items = [
+    ...newFlavors.map(f => `<span class="unlock-item">${coneSVG([f], 0)}<span>Kem ${INGREDIENTS[f].name}</span></span>`),
+    ...newToppings.map(t => `<span class="unlock-item">${toppingIconHTML(t)}<span>${TOPPINGS[t].name}</span></span>`),
+  ];
+  reward.innerHTML = `<h3>Đã mở khóa ở cấp ${state.level}!</h3><div class="unlock-items">${items.join("")}</div>`;
+  reward.hidden = items.length === 0;
 });
 
 // ----- Bảng điểm -----
