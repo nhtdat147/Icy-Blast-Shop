@@ -2,11 +2,29 @@
 const $ = id => document.getElementById(id);
 let customers, customerIdx, cups, act, lastResult, lastMoneyChange, shownIdx, lastFlavor;
 let clockMin = null; // giờ trong game, tính bằng phút từ 0:00 (null = chưa mở cửa)
+let statusResetTimer = null;
 const WRONG_ORDER_PENALTY = 10;
 const report = { served: 0, missed: 0, earned: 0, wrongOrders: 0, wrongPenalty: 0, leftover: 0, leftoverPenalty: 0, results: [] };
 const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pickOf = arr => arr[Math.floor(Math.random() * arr.length)];
 const fmtClock = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+
+function clearStatusReset() {
+  if (statusResetTimer !== null) clearTimeout(statusResetTimer);
+  statusResetTimer = null;
+}
+
+function scheduleStatusReset() {
+  clearStatusReset();
+  const order = customerIdx, status = lastResult, money = lastMoneyChange;
+  statusResetTimer = setTimeout(() => {
+    statusResetTimer = null;
+    if (customerIdx !== order || lastResult !== status || lastMoneyChange !== money || $("screen-serve").hidden) return;
+    lastResult = "Đang làm đơn.";
+    lastMoneyChange = "0 xu";
+    renderServe();
+  }, 2000);
+}
 
 $("deliverBtn").addEventListener("click", deliver);
 $("skipBtn").addEventListener("click", skipCustomer);
@@ -36,11 +54,13 @@ function removeSelectedPart() {
   }
   lastMoneyChange = "0 xu";
   renderServe();
+  scheduleStatusReset();
 }
 
 function newCups() { cups = [{ scoops: [], topping: 0 }]; act = 0; }
 
 function startServe() {
+  clearStatusReset();
   customers = Array.from({ length: rand(MIN_CUSTOMERS, MAX_CUSTOMERS) }, makeOrder);
   customerIdx = 0; lastResult = "Đang làm đơn."; lastMoneyChange = "0 xu"; shownIdx = -1; newCups();
   lastFlavor = unlockedFlavors()[0];
@@ -78,7 +98,13 @@ function addToCup(i) {
 function returnCupToStock() { cups.forEach(c => c.scoops.forEach(i => state.stock[i]++)); newCups(); }
 
 function deliver() {
-  if (!cups.some(c => c.scoops.length)) { lastResult = "Chưa có cây kem nào."; lastMoneyChange = "0 xu"; renderServe(); return; }
+  if (!cups.some(c => c.scoops.length)) {
+    lastResult = "Chưa có cây kem nào.";
+    lastMoneyChange = "0 xu";
+    renderServe();
+    scheduleStatusReset();
+    return;
+  }
   const o = customers[customerIdx], ok = sameOrder(o);
   if (ok) {
     state.money += priceOf(o); report.earned += priceOf(o); report.served++;
@@ -105,9 +131,8 @@ function nextCustomer() {
   saveState();
   if (++customerIdx >= customers.length) endDay();   // hết khách thì đóng cửa
   else if (arrive()) {
-    lastResult = "Đang làm đơn.";
-    lastMoneyChange = "0 xu";
     renderServe();
+    scheduleStatusReset();
   }
 }
 

@@ -18,6 +18,7 @@ function goCollect() { clockMin = null; showScreen("collect"); startCollect(); }
 function goServe() { saveState(); showScreen("serve"); startServe(); }
 
 function endDay() {
+  clearStatusReset();
   report.leftover = state.stock.reduce((a, b) => a + b, 0);
   report.leftoverPenalty = Math.floor(report.leftover / 2);
   state.money -= report.leftoverPenalty;
