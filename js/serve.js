@@ -1,6 +1,6 @@
 // ===== PHẦN 2: bán kem. Mỗi khách gọi 1 đến MAX_CONES cây kem, mỗi cây có vài viên và 0-1 topping =====
 const $ = id => document.getElementById(id);
-let customers, customerIdx, cups, act, lastResult, lastMoneyChange, shownIdx, lastFlavor;
+let customers, customerIdx, cups, act, lastResult, lastMoneyChange, shownIdx, lastFlavor, servingFlavors;
 let clockMin = null; // giờ trong game, tính bằng phút từ 0:00 (null = chưa mở cửa)
 let statusResetTimer = null;
 const WRONG_ORDER_PENALTY = 10;
@@ -61,6 +61,8 @@ function newCups() { cups = [{ scoops: [], topping: 0 }]; act = 0; }
 
 function startServe() {
   clearStatusReset();
+  servingFlavors = unlockedFlavors().filter(i => state.stock[i] > 0);
+  if (!servingFlavors.length) throw new Error("Cannot open the shop without at least one flavor in stock.");
   customers = Array.from({ length: rand(MIN_CUSTOMERS, MAX_CUSTOMERS) }, makeOrder);
   customerIdx = 0; lastResult = "Đang làm đơn."; lastMoneyChange = "0 xu"; shownIdx = -1; newCups();
   lastFlavor = unlockedFlavors()[0];
@@ -72,7 +74,7 @@ function startServe() {
 
 // Một đơn: { cones: [{ scoops: [vị...], topping }], face }
 function makeOrder() {
-  const fl = unlockedFlavors(), tops = unlockedToppings();
+  const fl = servingFlavors, tops = unlockedToppings();
   const n = 1 + Math.floor(Math.random() ** 1.5 * MAX_CONES);
   const cones = Array.from({ length: n }, () => ({
     scoops: Array.from({ length: rand(1, MAX_SCOOPS) }, () => pickOf(fl)),

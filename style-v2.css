@@ -35,10 +35,12 @@
 .cone-action .cone { width: 28px; }
 #delConeBtn { color: #c83445; border-color: #c83445; font-weight: 700; }
 #delConeBtn:disabled { color: #cbbfb6; border-color: #cbbfb6; }
-.hintsm { font-size: .75rem; color: #ffefe6; }
+.hintsm { font-size: .75rem; color: #c1b2a1; }
 .control-hint { margin: 5px 0 0; }
 .serve-stock .row { gap: 8px; }
 .serve-stock .ingredient { display: inline-flex; align-items: center; gap: 4px; }
+#extraBlocksBtn { margin: 6px 0 0 8px; border-color: #ffcf5c; color: #ffe08a; }
+#extraBlocksBtn:disabled { opacity: .4; }
 .topping-icon { width: 24px; height: 24px; flex: none; vertical-align: middle; }
 .topping-none { display: inline-grid; place-items: center; width: 24px; height: 24px; font-weight: 700; }
 .unlock-items { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }

@@ -7,10 +7,12 @@ const stockEl = document.getElementById("stock");
 const blocksLeftEl = document.getElementById("blocksLeft");
 const collectMsgEl = document.getElementById("collectMsg");
 const finishCollectBtn = document.getElementById("finishCollectBtn");
+const extraBlocksBtn = document.getElementById("extraBlocksBtn");
 const openGateMsgEl = document.getElementById("openGateMsg");
 const cellEls = [];
 boardEl.style.setProperty("--n", N);
 let draggingPointer = null, dragPreviewEl = null;
+const EXTRA_BLOCKS_PER_PURCHASE = 5, EXTRA_BLOCKS_COST = 10;
 
 // Tạo 64 ô một lần duy nhất
 for (let r = 0; r < N; r++) {
@@ -28,7 +30,23 @@ for (let r = 0; r < N; r++) {
 }
 finishCollectBtn.addEventListener("click", () => {
   if (!canOpenShop()) return;
+  const missing = missingOpeningFlavors();
+  if (missing.length && !confirm(`Bạn còn thiếu ${missing.map(i => INGREDIENTS[i].name).join(", ")}. Những vị này sẽ không xuất hiện trong đơn khách. Vẫn mở cửa?`)) return;
   goServe();
+});
+extraBlocksBtn.addEventListener("click", () => {
+  if (!collectOver || !missingOpeningFlavors().length || state.money < EXTRA_BLOCKS_COST) return;
+  if (!confirm(`Mua thêm ${EXTRA_BLOCKS_PER_PURCHASE} lượt đặt khối với giá ${EXTRA_BLOCKS_COST} xu?`)) return;
+  state.money -= EXTRA_BLOCKS_COST;
+  saveState();
+  updateHeader();
+  grid = Array.from({ length: N }, () => Array(N).fill(0));
+  blocksLeft = EXTRA_BLOCKS_PER_PURCHASE;
+  collectOver = false;
+  block = randomBlock();
+  collectMsgEl.textContent = `Đã mua thêm ${EXTRA_BLOCKS_PER_PURCHASE} lượt đặt khối.`;
+  finishCollectBtn.classList.remove("attention");
+  renderCollect();
 });
 
 blockEl.addEventListener("pointerdown", e => {
@@ -91,12 +109,22 @@ function missingOpeningFlavors() {
 }
 
 function canOpenShop() {
-  return missingOpeningFlavors().length === 0;
+  return missingOpeningFlavors().length === 0 || (collectOver && hasAnyStockedFlavor());
+}
+
+function hasAnyStockedFlavor() {
+  return unlockedFlavors().some(i => state.stock[i] > 0);
+}
+
+function blocksPerDayForLevel() {
+  if (state.level >= 8) return 30;
+  if (state.level >= 5) return 25;
+  return BLOCKS_PER_DAY;
 }
 
 function startCollect() {
   grid = Array.from({ length: N }, () => Array(N).fill(0));
-  blocksLeft = BLOCKS_PER_DAY;
+  blocksLeft = blocksPerDayForLevel();
   collectOver = false;
   block = randomBlock();
   collectMsgEl.textContent = "";
@@ -217,13 +245,11 @@ function onCellClick(r, c) {
     }
   }
   const missing = missingOpeningFlavors();
-  if (collectOver && missing.length) {
-    grid = Array.from({ length: N }, () => Array(N).fill(0));
-    blocksLeft = BLOCKS_PER_DAY;
-    collectOver = false;
-    block = randomBlock();
-    cleared.length = 0;
-    msg = [msg, endReason, `Còn thiếu ${missing.map(i => INGREDIENTS[i].name).join(", ")}. Bảng mới đã sẵn sàng để tiếp tục thu thập.`]
+  if (collectOver && missing.length && hasAnyStockedFlavor()) {
+    msg = [msg, endReason, `Còn thiếu ${missing.map(i => INGREDIENTS[i].name).join(", ")}. Bạn có thể mở cửa hoặc mua thêm lượt.`]
+      .filter(Boolean).join("\n");
+  } else if (collectOver && missing.length) {
+    msg = [msg, endReason, "Chưa có viên kem nào để bán. Bạn có thể mua thêm lượt đặt khối."]
       .filter(Boolean).join("\n");
   } else if (collectOver) {
     msg = [msg, `${endReason} Bán hàng thôi.`].filter(Boolean).join("\n");
@@ -257,10 +283,19 @@ function renderCollect() {
 
   blocksLeftEl.textContent = blocksLeft;
   const missing = missingOpeningFlavors();
-  finishCollectBtn.disabled = missing.length > 0;
-  openGateMsgEl.textContent = missing.length
-    ? `Cần ít nhất 1 viên mỗi vị kem để mở cửa. Còn thiếu: ${missing.map(i => INGREDIENTS[i].name).join(", ")}.`
-    : "Đã đủ ít nhất 1 viên mỗi vị kem. Bạn có thể mở cửa.";
+  finishCollectBtn.disabled = !canOpenShop();
+  extraBlocksBtn.hidden = !collectOver || missing.length === 0;
+  extraBlocksBtn.disabled = state.money < EXTRA_BLOCKS_COST;
+  openGateMsgEl.textContent = missing.length === 0
+    ? "Đã đủ ít nhất 1 viên mỗi vị kem. Bạn có thể mở cửa."
+    : collectOver && hasAnyStockedFlavor()
+      ? `Còn thiếu ${missing.map(i => INGREDIENTS[i].name).join(", ")}. Có thể mở cửa hoặc mua thêm 5 lượt (${EXTRA_BLOCKS_COST} xu).`
+      : collectOver
+        ? `Cần ít nhất 1 viên kem bất kỳ để mở cửa. Mua thêm 5 lượt với giá ${EXTRA_BLOCKS_COST} xu.`
+        : `Cần ít nhất 1 viên mỗi vị kem để mở cửa. Còn thiếu: ${missing.map(i => INGREDIENTS[i].name).join(", ")}.`;
+  if (extraBlocksBtn.disabled && collectOver && missing.length) {
+    openGateMsgEl.textContent += " Chưa đủ xu để mua thêm lượt.";
+  }
   stockEl.innerHTML = "";
   for (const i of unlockedFlavors()) {
     const li = document.createElement("li");
