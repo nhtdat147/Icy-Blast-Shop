@@ -1,0 +1,47 @@
+/* ===== Bố cục bán hàng mới + hóa đơn tổng kết (nạp sau style.css nên ghi đè) ===== */
+.serve-grid { grid-template-columns: 1fr 290px; }
+.make-head { display: flex; justify-content: space-between; align-items: center; }
+.make-head h2 { margin: 0; }
+#cupBox { min-height: 150px; align-items: flex-end; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin-top: 8px; }
+.ctl { display: flex; align-items: center; gap: 8px; }
+.ctl .ico { width: 44px; display: flex; justify-content: center; }
+.ctl .ico .cone { width: 30px; }
+.pm { display: grid; gap: 4px; }
+.pm button { width: 36px; height: 30px; padding: 0; font-size: 1.2rem; line-height: 1; }
+.ctl.del { margin-left: auto; flex-direction: column; align-items: flex-end; gap: 2px; }
+#delConeBtn { color: #d24a4a; border-color: #d24a4a; font-weight: 700; }
+#delConeBtn:disabled { color: #cbbfb6; border-color: #cbbfb6; }
+.hintsm { font-size: .75rem; color: #8a7f78; }
+
+/* Hóa đơn của khách */
+.receipt, .bill { background: #fffdf6; color: #3b2a2a; font-family: "Segoe UI", monospace; }
+.receipt { border: 2px dashed var(--line); border-radius: 6px; padding: 10px 12px; }
+.receipt button.small { color: #3b2a2a; border-color: #3b2a2a; width: 100%; margin-top: 6px; }
+.rc-title { text-align: center; font-weight: 700; letter-spacing: 3px; border-bottom: 2px dashed var(--line); padding-bottom: 6px; }
+.rc-head { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.rc-head .face { font-size: 2.2rem; min-width: 40px; }
+.rc-items { max-height: 52vh; overflow: auto; }
+.rc-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: .9rem; }
+.rc-item .cone { width: 34px; flex: none; }
+.rc-item div { flex: 1; }
+.rc-price { font-weight: 700; white-space: nowrap; }
+.rc-total { display: flex; justify-content: space-between; font-size: 1.15rem; padding: 8px 0 2px; }
+
+/* Hóa đơn tổng kết */
+.bill { max-width: 640px; margin: 0 auto 12px; padding: 20px 26px; border-radius: 10px 10px 0 0; border-bottom: 6px dashed var(--line); }
+.bill-head { text-align: center; border-bottom: 2px dashed var(--line); padding-bottom: 8px; }
+.bill-head h2 { font-size: 1.6rem; margin: 0; }
+.bill-head p { margin: 4px 0; }
+.bill-line { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.bill-line .ico { font-size: 1.8rem; }
+.amt { margin-left: auto; font-size: 1.2rem; white-space: nowrap; }
+.dots { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; justify-content: flex-end; }
+.dotc { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; }
+.dotc.ok { background: #3b9b5a; }
+.dotc.no { background: #d24a4a; }
+.bill-total { display: flex; justify-content: space-between; padding: 8px 0 0; font-size: 1.15rem; }
+.bill-total.big { font-size: 1.7rem; border-top: 3px double #3b2a2a; margin-top: 8px; padding-top: 10px; }
+#screen-summary .panel, #screen-summary .actions { max-width: 640px; margin-left: auto; margin-right: auto; }
+#screen-summary .actions { justify-content: center; }
+@media (max-width: 800px) { .serve-grid { grid-template-columns: 1fr; } }

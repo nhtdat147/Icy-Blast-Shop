@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tiệm kem</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style-v2.css">
+</head>
+<body>
+  <header id="topbar">
+    <h1 id="shopTitle">Tiệm kem</h1>
+    <div class="stats">
+      <span>Cấp <b id="levelNum">1</b></span>
+      <span>Ngày <b id="dayNum">1</b></span>
+      <span>Giờ: <b id="clockNum">Chuẩn bị</b></span>
+      <span>Tiền: <b id="moneyNum">0</b> xu</span>
+      <button id="scoresBtn" class="small">Bảng điểm</button>
+      <button id="muteBtn" class="small" aria-label="Bật/tắt âm thanh">🔊</button>
+      <button id="resetBtn" class="small">Chơi mới</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="screen-start" class="screen" hidden>
+      <h2>Chào mừng!</h2>
+      <div class="panel form">
+        <label>Tên của bạn <input id="playerInput" maxlength="20"></label>
+        <label>Tên tiệm kem <input id="shopInput" maxlength="24"></label>
+        <button id="startBtn">Bắt đầu</button>
+      </div>
+    </section>
+
+    <section id="screen-collect" class="screen" hidden>
+      <p class="hint">Chuẩn bị Kem để bán. Rê chuột lên bảng để xem trước, bấm để đặt khối. Lấp đầy một hàng hoặc một cột để phá và nhận nguyên liệu.</p>
+      <div class="collect-layout">
+        <div id="board"></div>
+        <div class="side">
+          <h2>Khối hiện tại</h2>
+          <div id="block"></div>
+          <p>Còn <b id="blocksLeft">0</b> khối</p>
+          <h2>Kho nguyên liệu</h2>
+          <ul id="stock"></ul>
+          <p id="collectMsg" class="msg"></p>
+          <button id="finishCollectBtn">Mở Cửa</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-serve" class="screen" hidden>
+      <div class="serve-grid">
+        <div class="serve-col">
+          <div class="panel make">
+            <div class="make-head"><h2>Khu làm kem</h2><button id="deliverBtn">Giao kem</button></div>
+            <p id="serveMsg" class="msg"></p>
+            <div id="cupBox" class="row"></div>
+            <div class="controls">
+              <div class="ctl"><span class="ico" id="coneIcon"></span>
+                <div class="pm"><button id="coneAddBtn" class="small" aria-label="Thêm cây kem">+</button><button id="coneSubBtn" class="small" aria-label="Bớt cây kem">−</button></div></div>
+              <div class="ctl"><span class="ico" id="scoopIcon"></span>
+                <div class="pm"><button id="scoopAddBtn" class="small" aria-label="Thêm viên kem">+</button><button id="scoopSubBtn" class="small" aria-label="Bớt viên kem">−</button></div></div>
+              <div class="ctl del"><button id="delConeBtn" class="small">✕ Xóa cây</button><span class="hintsm">Bấm vào cây kem để chọn, rồi bấm ✕</span></div>
+            </div>
+          </div>
+          <div class="panel">
+            <p class="label"><b>Quầy nguyên liệu</b>: bấm vào vị để thêm một viên</p>
+            <div id="pickBox" class="row"></div>
+            <div id="toppingPanel"><p class="label">Topping cho cây đang chọn (+5 xu):</p><div id="toppingBox" class="row"></div></div>
+          </div>
+        </div>
+        <div class="serve-col">
+          <div class="receipt">
+            <div class="rc-title">HÓA ĐƠN</div>
+            <div class="rc-head"><div id="customerFace" class="face"></div><div><b id="customerTitle"></b><br><small id="rcTime"></small></div></div>
+            <div id="orderBox" class="rc-items"></div>
+            <div class="rc-total"><span>TỔNG</span><span><b id="priceNum">0</b> xu</span></div>
+            <button id="skipBtn" class="small">Bỏ qua khách</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-summary" class="screen" hidden>
+      <div class="bill">
+        <div class="bill-head">
+          <h2 id="billShop"></h2>
+          <p>HÓA ĐƠN TỔNG KẾT NGÀY <b id="sumDay"></b></p>
+          <p>Mở cửa <b id="sumOpen"></b> &ndash; Đóng cửa <b id="sumClose"></b></p>
+        </div>
+        <div class="bill-line"><span class="ico">🧑‍🤝‍🧑</span><span>Khách đến</span><div id="sumDots" class="dots"></div></div>
+        <div class="bill-line"><span class="ico">🍦</span><span>Phục vụ đúng <b id="sumServed">0</b> khách</span><b class="amt">+<span id="sumEarned">0</span> xu</b></div>
+        <div class="bill-line"><span class="ico">😞</span><span>Không phục vụ được <b id="sumMissed">0</b> khách</span><b class="amt">0 xu</b></div>
+        <div class="bill-line"><span class="ico">🍓</span><span>Nguyên liệu dư <b id="sumLeftCount">0</b> viên (1 viên = 1 xu)</span><b class="amt">+<span id="sumLeftover">0</span> xu</b></div>
+        <div class="bill-total"><span>Tổng thu hôm nay</span><b><span id="sumToday">0</span> xu</b></div>
+        <div class="bill-total big"><span>💰 Tổng tiền hiện có</span><b><span id="sumMoney">0</span> xu</b></div>
+      </div>
+      <div class="panel">
+        <p id="upgradeText"></p>
+        <button id="upgradeBtn">Nâng cấp tiệm</button>
+      </div>
+      <div class="row actions">
+        <button id="nextDayBtn">Sang ngày mới</button>
+        <button id="saveScoreBtn" class="small">Lưu điểm và chơi mới</button>
+      </div>
+    </section>
+
+    <section id="screen-scores" class="screen" hidden>
+      <h2>Bảng điểm cao</h2>
+      <ol id="scoreList" class="scores"></ol>
+      <button id="scoresBackBtn">Quay lại</button>
+    </section>
+  </main>
+
+  <!-- Thứ tự nạp file quan trọng -->
+  <script src="js/data.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/collect.js"></script>
+  <script src="js/serve.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
