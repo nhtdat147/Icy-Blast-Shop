@@ -1,4 +1,6 @@
 /* ===== Bố cục bán hàng mới + hóa đơn tổng kết (nạp sau style.css nên ghi đè) ===== */
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand-logo { width: 64px; height: 64px; flex: none; object-fit: cover; border-radius: 12px; }
 .serve-grid {
   grid-template-columns: minmax(230px, .75fr) minmax(0, 1.6fr);
   grid-template-areas: "receipt make" "receipt stock";
@@ -94,6 +96,8 @@
 }
 
 @media (max-width: 520px) {
+  .brand { gap: 8px; }
+  .brand-logo { width: 48px; height: 48px; }
   .order-status { width: 100%; padding: 7px 10px; font-size: .85rem; }
   .controls { justify-content: center; }
   .cone-action, #deliverBtn { flex: 1 1 130px; }
