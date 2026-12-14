@@ -104,7 +104,11 @@ function skipCustomer() {
 function nextCustomer() {
   saveState();
   if (++customerIdx >= customers.length) endDay();   // hết khách thì đóng cửa
-  else if (arrive()) renderServe();
+  else if (arrive()) {
+    lastResult = "Đang làm đơn.";
+    lastMoneyChange = "0 xu";
+    renderServe();
+  }
 }
 
 // Khách tiếp theo đến sau một khoảng chờ. Quá giờ đóng cửa thì đóng, khách còn lại tính là không phục vụ.
