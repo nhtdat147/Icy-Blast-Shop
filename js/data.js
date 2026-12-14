@@ -26,15 +26,15 @@ const TOPPINGS = [null, { name: "Cốm Màu", img: "" }, { name: "Cherry", img: 
 const LEVELS = [
   null,
   { cost: 0,   flavors: [1, 2, 3],       toppings: [] },
-  { cost: 80,  flavors: [1, 2, 3],    toppings: [1] },
-  { cost: 100, flavors: [1, 2, 3, 4], toppings: [1, 2] },
-  { cost: 200, flavors: [1, 2, 3, 4, 5], toppings: [1, 2] },
-  { cost: 300, flavors: [1, 2, 3, 4, 5, 6], toppings: [1, 2, 3] },
-  { cost: 450, flavors: [1, 2, 3, 4, 5, 6], toppings: [1, 2, 3, 4] },
-  { cost: 500, flavors: [1, 2, 3, 4, 5, 6, 7], toppings: [1, 2, 3, 4] },
-  { cost: 550, flavors: [1, 2, 3, 4, 5, 6, 7, 8], toppings: [1, 2, 3, 4, 5] },
-  { cost: 700, flavors: [1, 2, 3, 4, 5, 6, 7, 8, 9], toppings: [1, 2, 3, 4, 5] },
-  { cost: 750, flavors: [1, 2, 3, 4, 5, 6, 7, 8, 9], toppings: [1, 2, 3, 4, 5, 6] },
+  { cost: 100,  flavors: [1, 2, 3],    toppings: [1] },
+  { cost: 200, flavors: [1, 2, 3, 4], toppings: [1, 2] },
+  { cost: 300, flavors: [1, 2, 3, 4, 5], toppings: [1, 2] },
+  { cost: 450, flavors: [1, 2, 3, 4, 5, 6], toppings: [1, 2, 3] },
+  { cost: 500, flavors: [1, 2, 3, 4, 5, 6], toppings: [1, 2, 3, 4] },
+  { cost: 600, flavors: [1, 2, 3, 4, 5, 6, 7], toppings: [1, 2, 3, 4] },
+  { cost: 750, flavors: [1, 2, 3, 4, 5, 6, 7, 8], toppings: [1, 2, 3, 4, 5] },
+  { cost: 850, flavors: [1, 2, 3, 4, 5, 6, 7, 8, 9], toppings: [1, 2, 3, 4, 5] },
+  { cost: 1000, flavors: [1, 2, 3, 4, 5, 6, 7, 8, 9], toppings: [1, 2, 3, 4, 5, 6] },
 ];
 
 // Khách hàng: nếu CUSTOMER_IMAGES có ảnh (vd ["assets/c1.png"]) thì dùng ảnh, không thì dùng emoji
