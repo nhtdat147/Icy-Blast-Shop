@@ -3,8 +3,10 @@ const $ = id => document.getElementById(id);
 let customers, customerIdx, cups, act, lastResult, lastMoneyChange, shownIdx, lastFlavor, servingFlavors;
 let clockMin = null; // giờ trong game, tính bằng phút từ 0:00 (null = chưa mở cửa)
 let statusResetTimer = null;
+let orderTimerInterval = null, orderDeadline = null, pausedOrderRemaining = null;
 const WRONG_ORDER_PENALTY = 10;
-const report = { served: 0, missed: 0, earned: 0, wrongOrders: 0, wrongPenalty: 0, leftover: 0, leftoverPenalty: 0, results: [] };
+const ORDER_TIME_LIMIT = 30, ORDER_TIME_PENALTY = 10;
+const report = { served: 0, missed: 0, earned: 0, wrongOrders: 0, wrongPenalty: 0, timedOut: 0, timePenalty: 0, leftover: 0, leftoverPenalty: 0, results: [] };
 const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pickOf = arr => arr[Math.floor(Math.random() * arr.length)];
 const fmtClock = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
@@ -12,6 +14,50 @@ const fmtClock = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String
 function clearStatusReset() {
   if (statusResetTimer !== null) clearTimeout(statusResetTimer);
   statusResetTimer = null;
+}
+
+function stopOrderTimer() {
+  if (orderTimerInterval !== null) clearInterval(orderTimerInterval);
+  orderTimerInterval = null;
+  orderDeadline = null;
+  pausedOrderRemaining = null;
+}
+
+function pauseOrderTimer() {
+  if (orderDeadline === null) return;
+  updateOrderTimer();
+  pausedOrderRemaining = Math.max(0, orderDeadline - Date.now());
+  if (orderTimerInterval !== null) clearInterval(orderTimerInterval);
+  orderTimerInterval = null;
+  orderDeadline = null;
+}
+
+function resumeOrderTimer() {
+  if (pausedOrderRemaining === null) return;
+  orderDeadline = Date.now() + pausedOrderRemaining;
+  pausedOrderRemaining = null;
+  orderTimerInterval = setInterval(updateOrderTimer, 1000);
+  updateOrderTimer();
+}
+
+function updateOrderTimer() {
+  if (orderDeadline === null) return;
+  const now = Date.now();
+  if (now >= orderDeadline) {
+    const elapsedIntervals = Math.floor((now - orderDeadline) / (ORDER_TIME_LIMIT * 1000)) + 1;
+    const penalty = elapsedIntervals * ORDER_TIME_PENALTY;
+    orderDeadline += elapsedIntervals * ORDER_TIME_LIMIT * 1000;
+    report.timedOut += elapsedIntervals;
+    report.timePenalty += penalty;
+    state.money -= penalty;
+    saveState();
+    lastResult = "Quá thời gian làm đơn!";
+    lastMoneyChange = `-${penalty} xu`;
+    $("serveStatusText").textContent = lastResult;
+    $("serveMoneyText").textContent = lastMoneyChange;
+    updateHeader();
+  }
+  $("orderCountdown").textContent = Math.max(0, Math.ceil((orderDeadline - Date.now()) / 1000));
 }
 
 function scheduleStatusReset() {
@@ -61,14 +107,17 @@ function newCups() { cups = [{ scoops: [], topping: 0 }]; act = 0; }
 
 function startServe() {
   clearStatusReset();
+  stopOrderTimer();
   servingFlavors = unlockedFlavors().filter(i => state.stock[i] > 0);
   if (!servingFlavors.length) throw new Error("Cannot open the shop without at least one flavor in stock.");
   customers = Array.from({ length: rand(MIN_CUSTOMERS, MAX_CUSTOMERS) }, makeOrder);
   customerIdx = 0; lastResult = "Đang làm đơn."; lastMoneyChange = "0 xu"; shownIdx = -1; newCups();
   lastFlavor = unlockedFlavors()[0];
   report.served = report.missed = report.earned = report.wrongOrders = report.wrongPenalty = 0;
+  report.timedOut = report.timePenalty = 0;
   report.leftover = report.leftoverPenalty = 0; report.results = [];
   clockMin = OPEN_HOUR * 60; // mở cửa
+  orderTimerInterval = setInterval(updateOrderTimer, 1000);
   if (arrive()) renderServe();
 }
 
@@ -100,6 +149,7 @@ function addToCup(i) {
 function returnCupToStock() { cups.forEach(c => c.scoops.forEach(i => state.stock[i]++)); newCups(); }
 
 function deliver() {
+  updateOrderTimer();
   if (!cups.some(c => c.scoops.length)) {
     lastResult = "Chưa có cây kem nào.";
     lastMoneyChange = "0 xu";
@@ -124,6 +174,7 @@ function deliver() {
   clockMin += MIN_PER_DELIVER; newCups(); nextCustomer();
 }
 function skipCustomer() {
+  updateOrderTimer();
   returnCupToStock(); report.missed++; report.results.push(false);
   lastResult = "Bạn đã bỏ qua khách này.";
   lastMoneyChange = "0 xu";
@@ -141,7 +192,11 @@ function nextCustomer() {
 // Khách tiếp theo đến sau một khoảng chờ. Quá giờ đóng cửa thì đóng, khách còn lại tính là không phục vụ.
 function arrive() {
   clockMin += customerIdx === 0 ? rand(5, 20) : rand(GAP_MIN, GAP_MAX);
-  if (clockMin < CLOSE_HOUR * 60) return true;
+  if (clockMin < CLOSE_HOUR * 60) {
+    orderDeadline = Date.now() + ORDER_TIME_LIMIT * 1000;
+    updateOrderTimer();
+    return true;
+  }
   clockMin = CLOSE_HOUR * 60;
   const left = customers.length - customerIdx;
   report.missed += left; report.results.push(...Array(left).fill(false));
@@ -154,8 +209,10 @@ function renderServe() {
   $("customerTitle").textContent = `Khách ${customerIdx + 1}/${customers.length}`;
   $("rcTime").textContent = "Giờ: " + fmtClock(clockMin);
   if (shownIdx !== customerIdx) { $("customerFace").innerHTML = faceHTML(o.face); shownIdx = customerIdx; }
-  $("orderBox").innerHTML = o.cones.map((c, k) =>
-    `<div class="rc-item">${coneSVG(c.scoops, c.topping)}<div><b>Cây ${k + 1}</b><br>${coneLabel(c)}</div><span class="rc-price">${conePrice(c)} xu</span></div>`).join("");
+  const orderItems = o.cones.map((c, k) =>
+    `<div class="rc-item">${coneSVG(c.scoops, c.topping)}<div><b>Cây ${k + 1}</b><br>${coneLabel(c)}</div><span class="rc-price">${conePrice(c)} xu</span></div>`);
+  $("orderBox").innerHTML = orderItems.join("");
+  $("orderPreview").innerHTML = o.cones.map(c => `<div class="order-preview-item">${coneSVG(c.scoops, c.topping)}</div>`).join("");
   $("priceNum").textContent = priceOf(o);
   $("cupBox").innerHTML = cups.map((c, k) =>
     `<div class="conewrap${k === act ? " act" : ""}" data-k="${k}">${coneSVG(c.scoops, c.topping)}<span class="cap">Cây ${k + 1}</span></div>`).join("");

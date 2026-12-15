@@ -1,9 +1,10 @@
 // ===== Điều khiển màn hình: Bắt đầu -> Thu thập -> Bán hàng -> Tổng kết (+ nâng cấp, bảng điểm) =====
-const screenNames = ["start", "collect", "serve", "summary", "scores"];
+const screenNames = ["start", "collect", "serve", "summary", "scores", "paused"];
 let lastGame = "collect", afterScores = () => showScreen(lastGame);
+let pausedScreen = null;
 
 function showScreen(name) {
-  if (name !== "scores" && name !== "start") lastGame = name;
+  if (name !== "scores" && name !== "start" && name !== "paused") lastGame = name;
   screenNames.forEach(k => { $("screen-" + k).hidden = (k !== name); });
   updateHeader();
 }
@@ -13,12 +14,29 @@ function updateHeader() {
   $("moneyNum").textContent = state.money;
   $("levelNum").textContent = state.level;
   $("clockNum").textContent = clockMin === null ? "Chuẩn bị" : fmtClock(clockMin);
+  $("pauseBtn").hidden = !state.player || !$("screen-start").hidden;
+  $("pauseBtn").textContent = pausedScreen === null ? "Dừng chơi" : "Tiếp tục";
+  $("scoresBtn").disabled = pausedScreen !== null;
+  $("resetBtn").disabled = pausedScreen !== null;
 }
-function goCollect() { clockMin = null; showScreen("collect"); startCollect(); }
+function toggleGamePause() {
+  if (pausedScreen !== null) {
+    const screen = pausedScreen;
+    pausedScreen = null;
+    resumeOrderTimer();
+    showScreen(screen);
+    return;
+  }
+  pausedScreen = screenNames.find(name => name !== "paused" && !$("screen-" + name).hidden) || lastGame;
+  pauseOrderTimer();
+  showScreen("paused");
+}
+function goCollect() { stopOrderTimer(); clockMin = null; showScreen("collect"); startCollect(); }
 function goServe() { saveState(); showScreen("serve"); startServe(); }
 
 function endDay() {
   clearStatusReset();
+  stopOrderTimer();
   report.leftover = state.stock.reduce((a, b) => a + b, 0);
   report.leftoverPenalty = Math.floor(report.leftover / 2);
   state.money -= report.leftoverPenalty;
@@ -27,10 +45,12 @@ function endDay() {
   $("sumLeftover").textContent = report.leftoverPenalty ? `-${report.leftoverPenalty}` : "0";
   $("sumWrongCount").textContent = report.wrongOrders;
   $("sumWrongPenalty").textContent = report.wrongPenalty ? `-${report.wrongPenalty}` : "0";
+  $("sumTimedCount").textContent = report.timedOut;
+  $("sumTimePenalty").textContent = report.timePenalty ? `-${report.timePenalty}` : "0";
   $("sumClose").textContent = fmtClock(clockMin);
   $("sumOpen").textContent = fmtClock(OPEN_HOUR * 60);
   $("sumLeftCount").textContent = report.leftover;
-  $("sumToday").textContent = report.earned - report.wrongPenalty - report.leftoverPenalty;
+  $("sumToday").textContent = report.earned - report.wrongPenalty - report.timePenalty - report.leftoverPenalty;
   $("billShop").textContent = state.shop || "Tiệm kem";
   $("sumDots").innerHTML = report.results.map(ok => `<span class="dotc ${ok ? "ok" : "no"}">${ok ? "✓" : "✗"}</span>`).join("");
   $("sumDay").textContent = state.day;
@@ -85,6 +105,8 @@ function renderScores() {
 function openScores(back) { afterScores = back; renderScores(); showScreen("scores"); }
 $("scoresBtn").addEventListener("click", () => openScores(() => showScreen(lastGame)));
 $("scoresBackBtn").addEventListener("click", () => afterScores());
+$("pauseBtn").addEventListener("click", toggleGamePause);
+$("resumeBtn").addEventListener("click", toggleGamePause);
 $("saveScoreBtn").addEventListener("click", () => {
   addScore(); resetProgress();
   openScores(goCollect);
@@ -102,7 +124,7 @@ $("startBtn").addEventListener("click", () => {
 });
 $("nextDayBtn").addEventListener("click", () => { state.day++; saveState(); goCollect(); });
 $("resetBtn").addEventListener("click", () => {
-  if (confirm("Xóa tiến trình và chơi lại từ ngày 1? (Bảng điểm vẫn được giữ)")) { resetProgress(); openStart(); }
+  if (confirm("Xóa tiến trình và chơi lại từ ngày 1? (Bảng điểm vẫn được giữ)")) { stopOrderTimer(); resetProgress(); openStart(); }
 });
 $("muteBtn").addEventListener("click", () => {
   muted = !muted; $("muteBtn").textContent = muted ? "🔇" : "🔊";

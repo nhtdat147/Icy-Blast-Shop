@@ -4,7 +4,7 @@ const MIN_CUSTOMERS = 5, MAX_CUSTOMERS = 10;            // số khách mỗi ng�
 const OPEN_HOUR = 8, CLOSE_HOUR = 21;        // giờ mở cửa, giờ đóng cửa tối đa
 const GAP_MIN = 10, GAP_MAX = 60;             // số phút khách tiếp theo đến sau khách trước
 const MIN_PER_SCOOP = 2, MIN_PER_DELIVER = 3; // phút để múc 1 viên, phút để giao kem
-const MAX_CONES = 4;                                   // mỗi khách gọi tối đa 4 cây kem
+const MAX_CONES = 6;                                   // mỗi khách gọi tối đa 6 cây kem
 const PRICE_PER_SCOOP = 10, PRICE_TOPPING = 5;
 
 // img: đường dẫn ảnh riêng của bạn (vd "assets/dau.png"). Để trống thì dùng hình vẽ sẵn.

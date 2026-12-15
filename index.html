@@ -21,6 +21,7 @@
       <span>Tiền: <b id="moneyNum">0</b> xu</span>
       <button id="scoresBtn" class="small">Bảng điểm</button>
       <button id="muteBtn" class="small" aria-label="Bật/tắt âm thanh">🔊</button>
+      <button id="pauseBtn" class="small" hidden>Dừng chơi</button>
       <button id="resetBtn" class="small">Chơi mới</button>
     </div>
   </header>
@@ -40,15 +41,23 @@
       <div class="collect-layout">
         <div id="board"></div>
         <div class="side">
-          <h2>Khối hiện tại</h2>
-          <div id="block"></div>
-          <p>Còn <b id="blocksLeft">0</b> khối</p>
-          <h2>Kho nguyên liệu</h2>
-          <ul id="stock"></ul>
-          <p id="collectMsg" class="msg"></p>
-          <p id="openGateMsg" class="hintsm" role="status"></p>
-          <button id="finishCollectBtn">Mở Cửa</button>
-          <button id="extraBlocksBtn" class="small extra-blocks" hidden>Mua thêm 5 lượt (10 xu)</button>
+          <div class="collect-current">
+            <div class="collect-block">
+              <h2>Khối hiện tại</h2>
+              <div id="block"></div>
+              <p>Còn <b id="blocksLeft">0</b> khối</p>
+            </div>
+            <div class="collect-actions">
+              <p id="collectMsg" class="msg"></p>
+              <p id="openGateMsg" class="hintsm" role="status"></p>
+              <button id="finishCollectBtn">Mở Cửa</button>
+              <button id="extraBlocksBtn" class="small extra-blocks" hidden>Mua thêm 5 lượt (10 xu)</button>
+            </div>
+          </div>
+          <div class="collect-stock">
+            <h2>Kho nguyên liệu</h2>
+            <ul id="stock"></ul>
+          </div>
         </div>
       </div>
     </section>
@@ -62,26 +71,39 @@
           <div class="rc-total"><span>TỔNG</span><span><b id="priceNum">0</b> xu</span></div>
           <button id="skipBtn" class="small">Bỏ qua khách</button>
         </div>
-        <div class="panel make serve-make">
-          <div class="make-head">
-            <h2>Khu làm kem</h2>
-            <div id="serveMsg" class="order-status" role="status" aria-live="polite">
-              <span><b>Trạng thái đơn:</b> <span id="serveStatusText">Đang làm đơn.</span></span>
-              <span><b>Xu:</b> <span id="serveMoneyText">0 xu</span></span>
+        <div class="serve-workspace">
+          <div class="panel make serve-make">
+            <div class="make-head">
+              <h2>Khu làm kem</h2>
+              <div id="serveMsg" class="order-status" role="status" aria-live="polite">
+                <div id="orderPreview" class="order-preview" aria-hidden="true"></div>
+                <div class="order-status-details">
+                  <span><b>Trạng thái đơn:</b> <span id="serveStatusText">Đang làm đơn.</span></span>
+                  <span><b>Thời gian:</b> <span id="orderCountdown">30</span> giây</span>
+                  <span><b>Xu:</b> <span id="serveMoneyText">0 xu</span></span>
+                </div>
+              </div>
             </div>
+            <div id="cupBox" class="row"></div>
+            <div class="panel serve-stock">
+              <div class="stock-flavors">
+                <p class="label"><b>Vị kem</b></p>
+                <div id="pickBox" class="row"></div>
+              </div>
+              <div id="toppingPanel" class="stock-toppings">
+                <p class="label"><b>Topping</b> (+5 xu)</p>
+                <div id="toppingBox" class="row"></div>
+              </div>
+            </div>
+            <div class="controls">
+              <button id="deliverBtn">Giao kem</button>
+              <div class="cone-actions">
+                <button id="coneAddBtn" class="cone-action" aria-label="Thêm cây ốc quế"><span class="ico" id="coneIcon"></span><span class="cone-action-label">Thêm ốc quế</span></button>
+                <button id="delConeBtn" class="small danger" aria-label="Xóa viên kem trên cùng hoặc cây ốc quế đang chọn"><span id="removeLabel">Xóa viên/cây</span></button>
+              </div>
+            </div>
+            <p class="hintsm control-hint">Chọn cây kem rồi bấm ✕ để bỏ viên trên cùng; nếu cây chưa có viên, ✕ sẽ xóa cây đó.</p>
           </div>
-          <div id="cupBox" class="row"></div>
-          <div class="controls">
-            <button id="coneAddBtn" class="cone-action" aria-label="Thêm cây ốc quế"><span class="ico" id="coneIcon"></span><span>Thêm ốc quế</span></button>
-            <button id="delConeBtn" class="small danger" aria-label="Xóa viên kem trên cùng hoặc cây ốc quế đang chọn">✕ <span id="removeLabel">Xóa viên/cây</span></button>
-            <button id="deliverBtn">Giao kem</button>
-          </div>
-          <p class="hintsm control-hint">Chọn cây kem rồi bấm ✕ để bỏ viên trên cùng; nếu cây chưa có viên, ✕ sẽ xóa cây đó.</p>
-        </div>
-        <div class="panel serve-stock">
-          <p class="label"><b>Quầy nguyên liệu</b>: bấm vào vị kem để thêm một viên vào cây đang chọn</p>
-          <div id="pickBox" class="row"></div>
-          <div id="toppingPanel"><p class="label">Topping cho cây đang chọn (+5 xu):</p><div id="toppingBox" class="row"></div></div>
         </div>
       </div>
     </section>
@@ -97,6 +119,7 @@
         <div class="bill-line"><span class="ico">🍦</span><span>Phục vụ đúng <b id="sumServed">0</b> khách</span><b class="amt">+<span id="sumEarned">0</span> xu</b></div>
         <div class="bill-line"><span class="ico">😞</span><span>Không phục vụ được <b id="sumMissed">0</b> khách</span><b class="amt">0 xu</b></div>
         <div class="bill-line"><span class="ico">❌</span><span>Đơn làm sai <b id="sumWrongCount">0</b> đơn (10 xu/đơn)</span><b class="amt penalty"><span id="sumWrongPenalty">0</span> xu</b></div>
+        <div class="bill-line"><span class="ico">⏱️</span><span>Phạt quá giờ <b id="sumTimedCount">0</b> lần (10 xu/30 giây)</span><b class="amt penalty"><span id="sumTimePenalty">0</span> xu</b></div>
         <div class="bill-line"><span class="ico">🍓</span><span>Nguyên liệu dư <b id="sumLeftCount">0</b> viên (2 viên = -1 xu)</span><b class="amt penalty"><span id="sumLeftover">0</span> xu</b></div>
         <div class="bill-total"><span>Thu ròng hôm nay</span><b><span id="sumToday">0</span> xu</b></div>
         <div class="bill-total big"><span>💰 Tổng tiền hiện có</span><b><span id="sumMoney">0</span> xu</b></div>
@@ -116,6 +139,14 @@
       <h2>Bảng điểm cao</h2>
       <ol id="scoreList" class="scores"></ol>
       <button id="scoresBackBtn">Quay lại</button>
+    </section>
+
+    <section id="screen-paused" class="screen" hidden>
+      <div class="panel pause-panel">
+        <h2>Đã tạm dừng</h2>
+        <p>Tiến độ và thời gian còn lại được giữ nguyên.</p>
+        <button id="resumeBtn">Tiếp tục</button>
+      </div>
     </section>
   </main>
 
